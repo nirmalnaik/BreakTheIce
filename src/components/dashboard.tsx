@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Brand, Avatar } from "./brand";
 import { EventArt, HelloArt } from "./event-art";
+import { EventNetworking } from "./event-networking";
 import {
   Dialog,
   DialogContent,
@@ -106,10 +107,12 @@ export function Dashboard({
       event.location.toLowerCase().includes(location.toLowerCase()),
   );
 
-  function run(action: () => Promise<ActionResult>) {
+  function run(action: () => Promise<ActionResult>, onSuccess?: () => void) {
     startTransition(async () => {
       try {
-        setNotice(await action());
+        const result = await action();
+        setNotice(result);
+        if (!result.error) onSuccess?.();
       } catch {
         setNotice({
           error: "Something interrupted that request. Please try again.",
@@ -139,7 +142,14 @@ export function Dashboard({
           ? "Demo RSVP added. Meet a few of the sample attendees!"
           : "Demo RSVP removed.",
       });
-    } else run(() => setAttendance(event.id, attend));
+      if (attend) setSelectedEvent(event);
+    } else
+      run(
+        () => setAttendance(event.id, attend),
+        () => {
+          if (attend) setSelectedEvent(event);
+        },
+      );
   }
 
   function connect(person: Profile) {
@@ -775,6 +785,18 @@ export function Dashboard({
                     </button>
                   )}
                 </div>
+                {joined(selectedEvent.id) && data.userId && (
+                  <EventNetworking
+                    key={selectedEvent.id}
+                    event={selectedEvent}
+                    userId={data.userId}
+                    demo={demo}
+                    people={attendees(selectedEvent.id).filter(
+                      (person) => person.id !== data.userId,
+                    )}
+                    onPerson={setSelectedPerson}
+                  />
+                )}
                 <div className="attendees-heading">
                   <h3>A few friendly faces</h3>
                   <span>

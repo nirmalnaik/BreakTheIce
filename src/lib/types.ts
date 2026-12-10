@@ -58,6 +58,43 @@ export type Message = {
   created_at: string;
 };
 
+export type EventIntent = {
+  event_id: string;
+  profile_id: string;
+  looking_for: string;
+  working_on: string;
+  people_to_meet: string;
+  topics: string;
+  success_looks_like: string;
+  ai_consent: boolean;
+  updated_at: string;
+};
+
+export type MatchRecommendation = {
+  attendee_id: string;
+  reason: string;
+  icebreaker: string;
+  topics: string[];
+  your_fact: string;
+  their_fact: string;
+};
+
+export type EventMatches = {
+  event_id: string;
+  profile_id: string;
+  matches: MatchRecommendation[];
+  created_at: string;
+};
+export type ConnectionNote = {
+  owner_id: string;
+  connection_id: string;
+  notes: string;
+  met_in_person: boolean;
+  meaningful_conversation: boolean;
+  follow_up: string;
+  updated_at: string;
+};
+
 type Table<Row, Insert = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -87,9 +124,29 @@ export type Database = {
         Pick<Message, "conversation_id" | "sender_id" | "content"> &
           Partial<Message>
       >;
+      event_intents: Table<
+        EventIntent,
+        Omit<EventIntent, "updated_at"> &
+          Partial<Pick<EventIntent, "updated_at">>
+      >;
+      event_matches: Table<
+        EventMatches,
+        Omit<EventMatches, "created_at"> &
+          Partial<Pick<EventMatches, "created_at">>
+      >;
+      connection_notes: Table<
+        ConnectionNote,
+        Pick<ConnectionNote, "owner_id" | "connection_id"> &
+          Partial<ConnectionNote>
+      >;
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      claim_match_generation: {
+        Args: { p_event_id: string };
+        Returns: boolean;
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

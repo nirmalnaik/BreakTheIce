@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { ArrowRight, Check, GitBranch as Github, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  GitBranch as Github,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { saveProfile } from "@/app/actions";
 import { importGitHubProfile } from "@/app/github-actions";
 import type { GitHubData, Profile } from "@/lib/types";
@@ -93,7 +99,12 @@ export function ProfileForm({
           )}
         </section>
       )}
-      <input type="hidden" name="github_data" value={JSON.stringify(github)} disabled={!github && !profile?.github_data} />
+      <input
+        type="hidden"
+        name="github_data"
+        value={JSON.stringify(github)}
+        disabled={!github && !profile?.github_data}
+      />
       {github && (
         <section className="github-review">
           <div className="attendees-heading">
