@@ -896,6 +896,36 @@ export function Dashboard({
                   ))}
                 </div>
               </div>
+              {selectedPerson.github_data &&
+                Array.isArray(selectedPerson.github_data.repositories) && (
+                  <div className="profile-section">
+                    <h3>Public GitHub work</h3>
+                    <a
+                      className="text-action"
+                      href={`https://github.com/${encodeURIComponent(selectedPerson.github_data.username)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      View GitHub profile ↗
+                    </a>
+                    <div className="interest-tags">
+                      {selectedPerson.github_data.languages?.map((language) => (
+                        <span key={language}>{language}</span>
+                      ))}
+                    </div>
+                    {selectedPerson.github_data.repositories.map((repo) => (
+                      <div className="repo-review" key={repo.name}>
+                        <span>
+                          <strong>{repo.name}</strong>
+                          <small>
+                            {repo.description}
+                            {repo.language && ` · ${repo.language}`}
+                          </small>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               {selectedPerson.id !== data.userId &&
                 renderConnectionButton(selectedPerson)}
               <button

@@ -9,9 +9,7 @@ import type {
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function loadEventNetworking(
-  eventId: string,
-): Promise<{
+export async function loadEventNetworking(eventId: string): Promise<{
   intent?: EventIntent | null;
   matches?: MatchRecommendation[];
   error?: string;
@@ -41,7 +39,23 @@ export async function loadEventNetworking(
       error:
         "Event planning is being set up. Apply the networking migration, then try again.",
     };
-  return { intent: intent.data, matches: matches.data?.matches ?? [] };
+  if (!intent.data?.ai_consent) return { intent: intent.data, matches: [] };
+  const cached = matches.data?.matches ?? [];
+  if (!cached.length) return { intent: intent.data, matches: [] };
+  const eligible = await supabase
+    .from("event_intents")
+    .select("profile_id")
+    .eq("event_id", eventId)
+    .eq("ai_consent", true)
+    .in(
+      "profile_id",
+      cached.map((match) => match.attendee_id),
+    );
+  const allowed = new Set(eligible.data?.map((intent) => intent.profile_id));
+  return {
+    intent: intent.data,
+    matches: cached.filter((match) => allowed.has(match.attendee_id)),
+  };
 }
 
 export async function saveEventIntent(
@@ -73,15 +87,13 @@ export async function saveEventIntent(
     .maybeSingle();
   if (!attendance)
     return { error: "Join this event before creating your plan." };
-  const { error } = await supabase
-    .from("event_intents")
-    .upsert({
-      event_id: eventId,
-      profile_id: user.id,
-      ...answers,
-      ai_consent: form.get("ai_consent") === "on",
-      updated_at: new Date().toISOString(),
-    });
+  const { error } = await supabase.from("event_intents").upsert({
+    event_id: eventId,
+    profile_id: user.id,
+    ...answers,
+    ai_consent: form.get("ai_consent") === "on",
+    updated_at: new Date().toISOString(),
+  });
   if (error)
     return {
       error:
