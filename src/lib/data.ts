@@ -42,7 +42,7 @@ export async function getDashboard(): Promise<DashboardData> {
           "We couldn’t load events. Check your connection and make sure the Supabase migration has been applied.",
       };
     if (!user) return { ...empty, events: events.data ?? [] };
-    const [profiles, attendance, connections] = await Promise.all([
+    const [profiles, attendance, connections, notes] = await Promise.all([
       supabase.from("profiles").select("*"),
       events.data?.length
         ? supabase
@@ -57,6 +57,7 @@ export async function getDashboard(): Promise<DashboardData> {
         .from("connections")
         .select("*")
         .order("created_at", { ascending: false }),
+      supabase.from("connection_notes").select("*"),
     ]);
     return {
       userId: user.id,
@@ -65,6 +66,7 @@ export async function getDashboard(): Promise<DashboardData> {
       attendance: attendance.data ?? [],
       people: profiles.data ?? [],
       connections: connections.data ?? [],
+      notes: notes.data ?? [],
       error:
         profiles.error || attendance.error || connections.error
           ? "Some community details couldn’t load. Please refresh and try again."

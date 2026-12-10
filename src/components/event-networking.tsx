@@ -53,7 +53,7 @@ export function EventNetworking({
   userId: string;
   demo: boolean;
   people?: Profile[];
-  onPerson?: (person: Profile) => void;
+  onPerson?: (person: Profile, draft?: string) => void;
 }) {
   const [intent, setIntent] = useState<EventIntent | null>(null);
   const [editing, setEditing] = useState(true);
@@ -132,16 +132,14 @@ export function EventNetworking({
       setError("");
       setMatchMessage("");
       if (demo) {
-        const sample = people
-          .slice(0, 3)
-          .map((person) => ({
-            attendee_id: person.id,
-            reason: `Sample recommendation: ${person.headline}. They’re curious about ${person.interests.join(", ")}.`,
-            icebreaker: `I saw you’re interested in ${person.interests[0] || "this community"}. I’m working on ${intent?.working_on || "a new idea"}. What would you enjoy comparing notes on?`,
-            topics: person.interests.slice(0, 3),
-            your_fact: intent?.working_on || "",
-            their_fact: person.headline,
-          }));
+        const sample = people.slice(0, 3).map((person) => ({
+          attendee_id: person.id,
+          reason: `Sample recommendation: ${person.headline}. They’re curious about ${person.interests.join(", ")}.`,
+          icebreaker: `I saw you’re interested in ${person.interests[0] || "this community"}. I’m working on ${intent?.working_on || "a new idea"}. What would you enjoy comparing notes on?`,
+          topics: person.interests.slice(0, 3),
+          your_fact: intent?.working_on || "",
+          their_fact: person.headline,
+        }));
         demoRecommendations.set(event.id, sample);
         setMatches(sample);
         setMatchMessage(
@@ -298,7 +296,7 @@ export function EventNetworking({
                 <article className="match-card" key={match.attendee_id}>
                   <button
                     className="match-person"
-                    onClick={() => onPerson?.(person)}
+                    onClick={() => onPerson?.(person, match.icebreaker)}
                   >
                     <span className="match-number">0{index + 1}</span>
                     <Avatar name={person.name} index={index + 1} />
@@ -328,7 +326,7 @@ export function EventNetworking({
                   </div>
                   <button
                     className="text-action"
-                    onClick={() => onPerson?.(person)}
+                    onClick={() => onPerson?.(person, match.icebreaker)}
                   >
                     Get to know {person.name.split(" ")[0]}
                     <ArrowRight size={15} />

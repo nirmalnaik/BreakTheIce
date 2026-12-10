@@ -159,6 +159,7 @@ export type DashboardData = {
   attendance: Attendance[];
   people: Profile[];
   connections: Connection[];
+  notes?: ConnectionNote[];
   error?: string;
 };
 

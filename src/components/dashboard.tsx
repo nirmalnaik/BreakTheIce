@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -25,6 +26,9 @@ import {
 import { Brand, Avatar } from "./brand";
 import { EventArt, HelloArt } from "./event-art";
 import { EventNetworking } from "./event-networking";
+import { Conversation } from "./conversation";
+import { ConnectionCompanion } from "./connection-companion";
+import { createClient } from "@/lib/supabase/client";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +47,7 @@ import type {
   DashboardData,
   Event,
   Profile,
+  ConnectionNote,
 } from "@/lib/types";
 
 function eventDate(date: string, format: "full" | "month" | "day" | "time") {
@@ -74,6 +79,9 @@ export function Dashboard({
   const [showFilters, setShowFilters] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedPerson, setSelectedPerson] = useState<Profile | null>(null);
+  const [initialDraft, setInitialDraft] = useState("");
+  const [localNotes, setLocalNotes] = useState<ConnectionNote[]>([]);
+  const router = useRouter();
   const [demoAttendance, setDemoAttendance] = useState(data.attendance);
   const [demoConnections, setDemoConnections] = useState(data.connections);
   const [notice, setNotice] = useState<ActionResult | null>(null);
@@ -90,9 +98,38 @@ export function Dashboard({
     connections.find((c) => c.requester_id === id || c.recipient_id === id);
   const myEvents = data.events.filter((event) => joined(event.id));
   const progress = Math.min(
-    connections.filter((c) => c.status !== "declined").length,
+    (demo ? localNotes : (data.notes ?? [])).filter(
+      (note) => note.meaningful_conversation,
+    ).length,
     3,
   );
+  useEffect(() => {
+    if (demo || !data.userId) return;
+    const supabase = createClient();
+    const refresh = () => router.refresh();
+    const channel = supabase
+      .channel(`my-connections:${data.userId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "connections" },
+        refresh,
+      )
+      .subscribe((state) => {
+        if (state === "SUBSCRIBED") refresh();
+      });
+    const timer = window.setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 20000);
+    return () => {
+      window.clearInterval(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [data.userId, demo, router]);
+
+  function openPerson(person: Profile, draft = "") {
+    setInitialDraft(draft);
+    setSelectedPerson(person);
+  }
   const categories = [
     "All gatherings",
     ...new Set(data.events.map((event) => event.category)),
@@ -220,16 +257,52 @@ export function Dashboard({
     const connection = relationship(person.id);
     if (connection)
       return (
-        <span
-          className={`connection-label ${connection.status === "accepted" ? "text-green" : ""}`}
-        >
-          <Check size={15} />
-          {connection.status === "accepted"
-            ? "Connected"
-            : connection.status === "pending"
-              ? "Request pending"
-              : "Request declined"}
-        </span>
+        <div className="profile-connection-state">
+          <span
+            className={`connection-label ${connection.status === "accepted" ? "text-green" : ""}`}
+          >
+            <Check size={15} />
+            {connection.status === "accepted"
+              ? "Connected"
+              : connection.status === "pending"
+                ? "Request pending"
+                : "Request declined"}
+          </span>
+          {connection.status === "pending" &&
+            connection.recipient_id === data.userId && (
+              <div className="connection-actions">
+                <button
+                  className="button button-primary"
+                  disabled={pending}
+                  onClick={() => answer(connection, "accepted")}
+                >
+                  Accept & say hello <Check size={15} />
+                </button>
+                <button
+                  className="quiet-button"
+                  disabled={pending}
+                  onClick={() => answer(connection, "declined")}
+                >
+                  Decline
+                </button>
+              </div>
+            )}
+          {demo && connection.status === "pending" && (
+            <button
+              className="quiet-button"
+              onClick={() => answer(connection, "accepted")}
+            >
+              Demo: simulate an accepted request
+            </button>
+          )}
+          {connection.status === "pending" &&
+            connection.requester_id === data.userId &&
+            !demo && (
+              <p className="field-hint">
+                Once they accept, your private conversation opens here.
+              </p>
+            )}
+        </div>
       );
     return (
       <button
@@ -392,8 +465,8 @@ export function Dashboard({
                   ))}
                 </div>
                 <div>
-                  <strong>{progress} of 3 people</strong>
-                  <span>on your hello list</span>
+                  <strong>{progress} of 3 conversations</strong>
+                  <span>meaningful, in real life</span>
                 </div>
               </div>
               <button
@@ -635,7 +708,7 @@ export function Dashboard({
                   <article className="connection-card" key={connection.id}>
                     <button
                       className="person-summary"
-                      onClick={() => setSelectedPerson(person)}
+                      onClick={() => openPerson(person)}
                     >
                       <Avatar
                         name={person.name}
@@ -648,7 +721,7 @@ export function Dashboard({
                           {incoming
                             ? "Would love to connect with you"
                             : connection.status === "accepted"
-                              ? "Connected · Say hello at your event"
+                              ? "Connected · Open your conversation & private notes"
                               : connection.status === "declined"
                                 ? "Request declined"
                                 : "You sent a connection request"}
@@ -711,8 +784,9 @@ export function Dashboard({
                 place to start.
                 <br />
                 <span>
-                  For now, connect here and continue your conversation at the
-                  event. Messaging is coming in a future phase.
+                  Accept a connection to chat before the event. Keep private
+                  notes and follow-up actions, then mark your meaningful
+                  conversations in real life.
                 </span>
               </p>
             </div>
@@ -794,7 +868,7 @@ export function Dashboard({
                     people={attendees(selectedEvent.id).filter(
                       (person) => person.id !== data.userId,
                     )}
-                    onPerson={setSelectedPerson}
+                    onPerson={openPerson}
                   />
                 )}
                 <div className="attendees-heading">
@@ -818,7 +892,7 @@ export function Dashboard({
                           <button
                             className="attendee-row"
                             key={p.id}
-                            onClick={() => setSelectedPerson(p)}
+                            onClick={() => openPerson(p)}
                           >
                             <Avatar name={p.name} index={i + 1} />
                             <span>
@@ -928,6 +1002,35 @@ export function Dashboard({
                 )}
               {selectedPerson.id !== data.userId &&
                 renderConnectionButton(selectedPerson)}
+              {data.userId &&
+                relationship(selectedPerson.id)?.status === "accepted" && (
+                  <Conversation
+                    key={`chat-${relationship(selectedPerson.id)!.id}`}
+                    connectionId={relationship(selectedPerson.id)!.id}
+                    userId={data.userId}
+                    name={selectedPerson.name}
+                    demo={demo}
+                    initialDraft={initialDraft}
+                  />
+                )}
+              {data.userId && relationship(selectedPerson.id) && (
+                <ConnectionCompanion
+                  key={`notes-${relationship(selectedPerson.id)!.id}`}
+                  connectionId={relationship(selectedPerson.id)!.id}
+                  userId={data.userId}
+                  demo={demo}
+                  onSaved={(note) => {
+                    if (demo)
+                      setLocalNotes((current) => [
+                        ...current.filter(
+                          (item) => item.connection_id !== note.connection_id,
+                        ),
+                        note,
+                      ]);
+                    else router.refresh();
+                  }}
+                />
+              )}
               <button
                 className="quiet-button"
                 onClick={() => setSelectedPerson(null)}
