@@ -1,3 +1,18 @@
+export type GitHubData = {
+  username: string;
+  name: string;
+  bio: string;
+  company: string;
+  url: string;
+  repositories: {
+    name: string;
+    description: string;
+    language: string | null;
+    url: string;
+  }[];
+  languages: string[];
+};
+
 export type Profile = {
   id: string;
   name: string;
@@ -7,6 +22,7 @@ export type Profile = {
   networking_goals: string[];
   onboarded: boolean;
   created_at: string;
+  github_data?: GitHubData | null;
 };
 
 export type Event = {

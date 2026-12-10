@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfig } from "@/lib/supabase/config";
 import type { ActionResult } from "@/lib/types";
+import { parseGitHubData } from "@/lib/github";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const value = (form: FormData, key: string) =>
@@ -108,6 +109,15 @@ export async function saveProfile(
         "Add your name, headline, 1–12 interests (up to 40 characters each), and at least one networking goal.",
     };
   }
+  let github_data;
+  try {
+    const raw = form.get("github_data");
+    if (typeof raw === "string") github_data = parseGitHubData(raw);
+  } catch {
+    return {
+      error: "Your GitHub import is invalid. Remove it or import again.",
+    };
+  }
   const { data, error } = await supabase
     .from("profiles")
     .update({
@@ -117,6 +127,7 @@ export async function saveProfile(
       interests,
       networking_goals,
       onboarded: true,
+      ...(github_data !== undefined ? { github_data } : {}),
     })
     .eq("id", user.id)
     .select("id");

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { authenticate } from "@/app/actions";
+import { GitHubSignIn } from "./github-sign-in";
 
 function Credentials({
   signup,
@@ -118,6 +119,7 @@ export function AuthForm({
         <br />
         Let’s find yours.
       </p>
+      <GitHubSignIn configured={configured} />
       <div className="auth-tabs">
         <button
           aria-pressed={signup}

@@ -67,6 +67,7 @@ try {
       "utf8",
     ),
   );
+  await db.exec(await readFile(new URL("../migrations/202612100002_networking.sql", import.meta.url), "utf8"));
   await db.query("insert into auth.users(id) values ($1), ($2), ($3), ($4)", [
     A,
     B,

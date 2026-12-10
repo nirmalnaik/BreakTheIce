@@ -51,7 +51,12 @@ async function Onboarding({
           Supabase migration before saving.
         </p>
       )}
-      <ProfileForm profile={profile} />
+      <ProfileForm
+        profile={profile}
+        githubAvailable={user.identities?.some(
+          (identity) => identity.provider === "github",
+        )}
+      />
     </>
   );
 }
