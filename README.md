@@ -6,6 +6,8 @@ BreakTheIce is an AI-assisted networking platform that helps people find relevan
 
 Built as a 90-minute hackathon prototype at **Supabase Builder Day × Codex Community, Toronto — December 10, 2026**.
 
+![BreakTheIce event discovery and networking dashboard](docs/images/breaktheice.webp)
+
 ## The problem
 
 Walking into a networking event full of strangers can be intimidating. Even when you know what you want to achieve, figuring out whom to approach and what to talk about is not always easy.
